@@ -58,6 +58,7 @@ func TestConfigCatalogsCoverSDKFields(t *testing.T) {
 		catalog string
 	}{
 		{"SplitConfig", reflect.TypeOf(extend.SplitConfig{}), splitConfigFields},
+		{"SplitAdvancedOptions", reflect.TypeOf(extend.SplitAdvancedOptions{}), splitConfigFields},
 		{"ExtractConfigJSON", reflect.TypeOf(extend.ExtractConfigJSON{}), extractConfigFields},
 		{"ClassifyConfig", reflect.TypeOf(extend.ClassifyConfig{}), classifyConfigFields},
 		// Parse --block-options: top-level blocks plus every nested block

@@ -100,6 +100,42 @@ func TestExtract_PackageSendsEveryInputInOrder(t *testing.T) {
 	}
 }
 
+func TestExtract_PackagePerFilePageRanges(t *testing.T) {
+	srv := packageServer(t, "/extract_runs", map[string]any{"id": "exr_p", "status": "PROCESSING", "files": threeFiles})
+	ta := newTestApp(t, srv)
+	paths := writePDFs(t, "msa.pdf", "amend1.pdf")
+	cmd := findCmd(t, ta.app, "extract")
+	cmd.SetArgs([]string{
+		paths[0], "https://example.com/d.pdf", paths[1],
+		"--package", "--file-pages", "1=1-3,5", "--file-pages", "2=2-4",
+		"--using", "ex_1", "--wait=false",
+	})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("extract --package --file-pages: %v", err)
+	}
+	body := createBody(t, srv, "/extract_runs")
+	want := []any{
+		map[string]any{
+			"id": "file_msa",
+			"pageRanges": []any{
+				map[string]any{"start": float64(1), "end": float64(3)},
+				map[string]any{"start": float64(5), "end": float64(5)},
+			},
+		},
+		map[string]any{
+			"url": "https://example.com/d.pdf",
+			"pageRanges": []any{
+				map[string]any{"start": float64(2), "end": float64(4)},
+			},
+		},
+		map[string]any{"id": "file_amend1"},
+	}
+	pkg, _ := body["package"].(map[string]any)
+	if got := pkg["files"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("package.files = %v, want %v", got, want)
+	}
+}
+
 func TestWorkflowsRun_PackageFromFilesFromShowsFileCount(t *testing.T) {
 	srv := packageServer(t, "/workflow_runs", map[string]any{"id": "workflow_run_p", "status": "PROCESSING", "files": threeFiles})
 	ta := newTestApp(t, srv)
@@ -172,6 +208,14 @@ func TestPackage_ArgumentRules(t *testing.T) {
 			"file_a is listed twice"},
 		{[]string{"extract"}, []string{"--package", "--text", "hi", "--using", "ex_1"},
 			"--text can't be used with --package"},
+		{[]string{"extract"}, []string{"file_a", "--file-pages", "1=1-3", "--using", "ex_1"},
+			"--file-pages needs --package"},
+		{[]string{"extract"}, []string{"file_a", "file_b", "--package", "--file-pages", "3=1-2", "--using", "ex_1"},
+			"file number must be between 1 and 2"},
+		{[]string{"extract"}, []string{"file_a", "file_b", "--package", "--file-pages", "1=5-2", "--using", "ex_1"},
+			"must have start >= 1 and end >= start"},
+		{[]string{"extract"}, []string{"file_a", "file_b", "--package", "--file-pages", "bad", "--using", "ex_1"},
+			"expected <file-number>=<ranges>"},
 		{[]string{"workflows", "run"}, []string{"file_a", "file_b", "--using", "workflow_1"},
 			"workflows run takes one input, got 2: pass --package to process them together in one run, or use 'extend workflows run batch'"},
 		{[]string{"workflows", "run"}, []string{"file_a", "file_b", "--package", "--using", "workflow_1", "--outputs", "[]"},

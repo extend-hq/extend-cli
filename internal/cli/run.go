@@ -332,71 +332,69 @@ func stepRunInfo(step *extend.StepRun) (name, stepType, status string) {
 	// but with kind-specific concrete types, so we can't iterate the
 	// union; we route every case through a single capture closure
 	// that takes the already-resolved fields.
-	capture := func(st extend.StepRunBaseStatus, n string, t *string) {
+	capture := func(st extend.StepRunBaseStatus, n, t string) {
 		status = string(st)
 		name = n
-		if t != nil {
-			stepType = *t
-		}
+		stepType = t
 	}
 	switch step.StepType {
 	case "PARSE":
 		if s := step.Parse; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "EXTRACT":
 		if s := step.Extract; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "CLASSIFY":
 		if s := step.Classify; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "SPLIT":
 		if s := step.Split; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "MERGE_EXTRACT":
 		if s := step.MergeExtract; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "CONDITIONAL_EXTRACT":
 		if s := step.ConditionalExtract; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "RULE_VALIDATION":
 		if s := step.RuleValidation; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "EXTERNAL_DATA_VALIDATION":
 		if s := step.ExternalDataValidation; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "VALIDATION":
 		if s := step.Validation; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}
 	case "ROUTER":
 		if s := step.Router; s != nil && s.Step != nil {
-			capture(s.Status, s.Step.Name, s.Step.Type)
+			capture(s.Status, s.Step.Name, s.Step.Type())
 		} else if s != nil {
 			status = string(s.Status)
 		}

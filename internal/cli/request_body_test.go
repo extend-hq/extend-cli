@@ -98,6 +98,39 @@ func TestJSONFlagsReachTheServerIntact(t *testing.T) {
 				"extend_edit:source_acroform": map[string]any{"fieldName": "Marital1", "fieldType": "radio"},
 			},
 		},
+		{
+			name: "native Word and PowerPoint parsing",
+			args: []string{"parse", "file_1", "--wait=false", "--advanced-options",
+				`{"requireOnlyNative":["word","powerpoint"]}`},
+			path: []any{"config", "advancedOptions", "requireOnlyNative"},
+			want: []any{"word", "powerpoint"},
+		},
+		{
+			name: "parse output caching",
+			args: []string{"parse", "file_1", "--wait=false", "--use-cache"},
+			path: []any{"config", "useCache"},
+			want: true,
+		},
+		{
+			name: "parse batch output caching",
+			args: []string{"parse", "batch", "file_1", "file_2", "--use-cache"},
+			path: []any{"config", "useCache"},
+			want: true,
+		},
+		{
+			name: "splitter confidence scoring",
+			args: []string{"split", "file_1", "--wait=false", "--config",
+				`{"splitClassifications":[{"id":"o","type":"other","description":"d"}],"advancedOptions":{"confidenceScoringEnabled":true}}`},
+			path: []any{"config", "advancedOptions", "confidenceScoringEnabled"},
+			want: true,
+		},
+		{
+			name: "classification_instant base processor",
+			args: []string{"classify", "file_1", "--wait=false", "--config",
+				`{"baseProcessor":"classification_instant","classifications":[{"id":"o","type":"other","description":"d"}]}`},
+			path: []any{"config", "baseProcessor"},
+			want: "classification_instant",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

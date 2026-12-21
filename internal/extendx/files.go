@@ -24,11 +24,12 @@ import (
 // Settings.Password is honored by URL inputs (for password-protected
 // PDFs).
 type FileRef struct {
-	URL      string
-	ID       string
-	Text     string
-	Name     string
-	Settings *FileSettings
+	URL        string
+	ID         string
+	Text       string
+	Name       string
+	Settings   *FileSettings
+	PageRanges []*extend.PageRangesItem
 }
 
 type FileSettings struct {
@@ -455,8 +456,29 @@ func BuildExtractPackage(refs []FileRef) (*extend.MultiFileRunPackage, error) {
 		return nil, err
 	}
 	files := make([]*extend.MultiFileRunPackageFilesItem, len(refs))
-	for i := range refs {
-		files[i] = &extend.MultiFileRunPackageFilesItem{FileFromURL: urls[i], FileFromID: ids[i]}
+	for i, ref := range refs {
+		var pageRanges *extend.PageRanges
+		if len(ref.PageRanges) > 0 {
+			pr := extend.PageRanges(ref.PageRanges)
+			pageRanges = &pr
+		}
+		if urls[i] != nil {
+			files[i] = &extend.MultiFileRunPackageFilesItem{
+				MultifileFileFromURL: &extend.MultifileFileFromURL{
+					URL:        urls[i].URL,
+					Name:       urls[i].Name,
+					Settings:   urls[i].Settings,
+					PageRanges: pageRanges,
+				},
+			}
+		} else {
+			files[i] = &extend.MultiFileRunPackageFilesItem{
+				MultifileFileFromID: &extend.MultifileFileFromID{
+					ID:         ids[i].ID,
+					PageRanges: pageRanges,
+				},
+			}
+		}
 	}
 	return &extend.MultiFileRunPackage{Files: files}, nil
 }

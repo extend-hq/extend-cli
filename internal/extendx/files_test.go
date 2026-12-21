@@ -5,7 +5,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+
+	extend "github.com/extend-hq/extend-go-sdk"
 )
 
 func TestResolveInput_Stdin(t *testing.T) {
@@ -16,7 +19,7 @@ func TestResolveInput_Stdin(t *testing.T) {
 	if local != "-" {
 		t.Errorf("ResolveInput(\"-\") localPath = %q; want %q", local, "-")
 	}
-	if (ref != FileRef{}) {
+	if !reflect.DeepEqual(ref, FileRef{}) {
 		t.Errorf("ResolveInput(\"-\") ref = %+v; want zero", ref)
 	}
 }
@@ -69,7 +72,7 @@ func TestResolveInput_LocalFile(t *testing.T) {
 	if local != path {
 		t.Errorf("localPath = %q; want %q", local, path)
 	}
-	if (ref != FileRef{}) {
+	if !reflect.DeepEqual(ref, FileRef{}) {
 		t.Errorf("local file ref should be zero-valued, got %+v", ref)
 	}
 }
@@ -260,5 +263,31 @@ func TestBuildWorkflowFile_AcceptsAllInputs(t *testing.T) {
 		if err != nil {
 			t.Errorf("BuildWorkflowFile(%+v) = %v; want nil", ref, err)
 		}
+	}
+}
+
+func TestBuildExtractPackage_PreservesPerFilePageRanges(t *testing.T) {
+	pkg, err := BuildExtractPackage([]FileRef{
+		{ID: "file_1", PageRanges: []*extend.PageRangesItem{{Start: 1, End: 3}}},
+		{URL: "https://example.com/b.pdf", Name: "b.pdf", PageRanges: []*extend.PageRangesItem{{Start: 2, End: 2}, {Start: 5, End: 8}}},
+		{ID: "file_3"},
+	})
+	if err != nil {
+		t.Fatalf("BuildExtractPackage: %v", err)
+	}
+	if len(pkg.Files) != 3 {
+		t.Fatalf("len(pkg.Files) = %d; want 3", len(pkg.Files))
+	}
+	f0 := pkg.Files[0].GetMultifileFileFromID()
+	if f0 == nil || f0.ID != "file_1" || f0.PageRanges == nil || len(*f0.PageRanges) != 1 {
+		t.Fatalf("file[0] = %+v; want ID=file_1 with 1 page range", pkg.Files[0])
+	}
+	f1 := pkg.Files[1].GetMultifileFileFromURL()
+	if f1 == nil || f1.URL != "https://example.com/b.pdf" || f1.PageRanges == nil || len(*f1.PageRanges) != 2 {
+		t.Fatalf("file[1] = %+v; want URL with 2 page ranges", pkg.Files[1])
+	}
+	f2 := pkg.Files[2].GetMultifileFileFromID()
+	if f2 == nil || f2.ID != "file_3" || f2.PageRanges != nil {
+		t.Fatalf("file[2] = %+v; want ID=file_3 with nil pageRanges", pkg.Files[2])
 	}
 }

@@ -36,8 +36,11 @@ const splitConfigFields = `  - baseProcessor (string) — "splitting_performance
   - advancedOptions (object) — splitExcelDocumentsBySheetEnabled, pageOverlapEnabled,
     pageRanges, strictIdentifierModeEnabled (only merge segments whose identifierKey
     values match; default on for splitting_performance >= 1.6.2 and splitting_light
-    >= 1.4.1). (Legacy splitIdentifierRules/splitMethod are accepted but ignored on
-    current base versions.)
+    >= 1.4.1), confidenceScoringEnabled (return a confidence level — "low", "medium",
+    or "high" — on each split in output.splits; +0.25 credits/page; requires
+    splitting_performance >= 1.6.2 or splitting_light >= 1.5.0). (Legacy
+    splitIdentifierRules/splitMethod are accepted but ignored on current base
+    versions.)
   - parseConfig (object) — parsing options applied before splitting; see ` + "`extend parse --help`" + `.`
 
 // extractConfigFields documents the ExtractConfigJSON object (extract
@@ -114,8 +117,9 @@ const extractConfigFields = `  - schema (object) - JSON Schema of the data to ex
 
 // classifyConfigFields documents the ClassifyConfig object (classify
 // --config and the `config` of a classifiers create/update body).
-const classifyConfigFields = `  - baseProcessor (string) — "classification_performance" (default), "classification_standard",
-    or "classification_light".
+const classifyConfigFields = `  - baseProcessor (string) — "classification_standard" (default) or "classification_instant"
+    (recommended; both return numerical confidence scores and skip parsing when possible).
+    Legacy: "classification_performance", "classification_light".
   - baseVersion (string) — pin a base-processor version; defaults to the latest stable.
   - classifications (array, required) — the categories. Provide at least one entry, and
     at least one entry must have type "other". Each entry: id, type, description.
@@ -374,7 +378,12 @@ const parseAdvancedOptionsFields = `  - pageRotationEnabled (bool) — auto-dete
   - embedOcrInPdf (bool) — add the recognized words to the processed PDF as an invisible
     text layer, so it can be searched and copied; pages that already have text are
     skipped. Download the PDF afterwards with ` + "`extend files download <run's file.id>`" + `.
-  - alwaysConvertToPdf (bool) — convert images/Office/HTML to PDF first (enables spatial bboxes).
+  - alwaysConvertToPdf (bool) — convert images/Office/HTML to PDF first (enables spatial bboxes; takes precedence over requireOnlyNative).
+  - requireOnlyNative (array of "word"|"powerpoint") — parse Office files natively from the
+    source file instead of converting to PDF first. Natively parsed blocks carry wordSource or
+    presentationSource anchors in place of polygon/boundingBox, and output.metadata carries
+    word or presentation details (comments, tracked changes, slides, warnings). Ignored when
+    alwaysConvertToPdf is true; cannot be combined with pageRanges on a natively parsed file.
   - htmlSourceAnchors (bool) — HTML input only: give each block a source with the byte range it
     came from in the file, instead of polygon/boundingBox. The file must be UTF-8 or
     Windows-1252; can't be combined with alwaysConvertToPdf.

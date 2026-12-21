@@ -183,9 +183,6 @@ func TestRenderWorkflow_MultiStepTable(t *testing.T) {
 	// keyed on StepType. Each variant has its own typed Step substruct.
 	// We build the union members by hand here to mirror what the SDK
 	// would unmarshal off the wire.
-	parseType := "PARSE"
-	extractType := "EXTRACT"
-	validateType := "RULE_VALIDATION"
 	run := &extend.WorkflowRun{
 		ID:           "workflow_run_x",
 		Status:       extend.WorkflowRunStatusProcessed,
@@ -196,7 +193,7 @@ func TestRenderWorkflow_MultiStepTable(t *testing.T) {
 				Parse: &extend.ParseStepRun{
 					ID:     "sr_1",
 					Status: extend.StepRunBaseStatusProcessed,
-					Step:   &extend.ParseStepRunStep{Name: "parse1", Type: &parseType},
+					Step:   &extend.ParseStepRunStep{Name: "parse1"},
 				},
 			},
 			{
@@ -204,7 +201,7 @@ func TestRenderWorkflow_MultiStepTable(t *testing.T) {
 				Extract: &extend.ExtractStepRun{
 					ID:     "sr_2",
 					Status: extend.StepRunBaseStatusProcessed,
-					Step:   &extend.ExtractStepRunStep{Name: "extract2", Type: &extractType},
+					Step:   &extend.ExtractStepRunStep{Name: "extract2"},
 				},
 			},
 			{
@@ -212,7 +209,7 @@ func TestRenderWorkflow_MultiStepTable(t *testing.T) {
 				RuleValidation: &extend.RuleValidationStepRun{
 					ID:     "sr_3",
 					Status: extend.StepRunBaseStatusFailed,
-					Step:   &extend.RuleValidationStepRunStep{Name: "validate3", Type: &validateType},
+					Step:   &extend.RuleValidationStepRunStep{Name: "validate3"},
 				},
 			},
 		},
