@@ -178,6 +178,7 @@ func TestParse_NewFlagsAreWired(t *testing.T) {
 		want string
 	}{
 		{[]string{localPDF(t), "--zero-retention", "--wait=false"}, "--wait=false can't be used with a local file and --zero-retention"},
+		{[]string{"file_up", "--zero-retention", "--use-cache"}, "--use-cache can't be combined with --zero-retention"},
 		{[]string{"file_up", "--searchable-pdf", "out.pdf", "--wait=false"}, "--searchable-pdf needs the run to finish"},
 		{[]string{"https://example.com/a.pdf", "--searchable-pdf", "out.pdf", "--zero-retention"}, "needs a local file or file ID"},
 	}

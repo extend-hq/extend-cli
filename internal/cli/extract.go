@@ -36,6 +36,7 @@ func newExtractDoc(app *App) *CommandDoc {
 		timeout     time.Duration
 		meta        metaFlags
 		pkg         packageFlags
+		filePages   []string
 	)
 
 	return &CommandDoc{
@@ -63,7 +64,10 @@ With --package, the command takes 2 to 50 inputs (as arguments, or one per
 line with --files-from, '-' for stdin) and extracts across all of them in
 one run, in the given order: one output for the whole set, such as a
 contract and its amendments. The run has "files" instead of "file", and
-each citation's fileId names the file it came from. For one result per
+each citation's fileId names the file it came from. Use repeatable
+--file-pages <n>=<ranges> (1-based file position, e.g. --file-pages 1=1-3,5)
+to limit extraction on specific files in the package (replaces the
+extractor's advancedOptions.pageRanges for those files). For one result per
 file, use 'extend extract batch'.
 
 The extraction config comes from one of these three forms. Exactly one
@@ -95,6 +99,7 @@ complete standalone config that replaces the need for one entirely.
 			{Label: "Inline patch", Cmd: `extend extract invoice.pdf --using ex_abc --patch '{"foo":"bar"}'`},
 			{Label: "One-off run with no saved extractor", Cmd: "extend extract invoice.pdf --config inline-config.json"},
 			{Label: "Several files, one result", Cmd: "extend extract contract.pdf amendment-1.pdf amendment-2.pdf --package --using ex_abc"},
+			{Label: "Package with per-file page ranges", Cmd: "extend extract contract.pdf amendment-1.pdf --package --file-pages 1=1-5 --file-pages 2=1-2 --using ex_abc"},
 			{Label: "Filter output with jq", Cmd: "extend extract invoice.pdf --using ex_abc --jq '.output.value.invoice_id' -o raw"},
 		},
 		Gotchas: []string{
@@ -132,8 +137,14 @@ complete standalone config that replaces the need for one entirely.
 				if name != "" {
 					return errors.New("--name applies to a single URL or --text input, not to --package")
 				}
-			} else if len(args) > 0 {
-				input = args[0]
+				pkgInputs.filePages = filePages
+			} else {
+				if len(filePages) > 0 {
+					return errors.New("--file-pages needs --package; for a single file, set advancedOptions.pageRanges in --config or --patch")
+				}
+				if len(args) > 0 {
+					input = args[0]
+				}
 			}
 			return runExtract(cmd.Context(), app, extractParams{
 				input:       input,
@@ -163,6 +174,7 @@ complete standalone config that replaces the need for one entirely.
 			cmd.Flags().IntVar(&priority, "priority", 0, "Priority 0-100 (lower = higher priority); 0 = default")
 			cmd.Flags().DurationVar(&timeout, "timeout", 30*time.Minute, "Maximum total time to wait for the run to reach a terminal state (not a per-HTTP-request timeout; see --http-timeout)")
 			pkg.attach(cmd)
+			cmd.Flags().StringArrayVar(&filePages, "file-pages", nil, "With --package, limit pages for one file as <n>=<ranges> (1-based index, e.g. 1=1-3,5; repeatable)")
 			meta.attach(cmd)
 		},
 		Subcommands: []*CommandDoc{newExtractBatchDoc(app), extractRunsSpec().doc(app), extractBatchesSpec().doc(app)},

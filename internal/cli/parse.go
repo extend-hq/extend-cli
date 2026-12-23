@@ -33,6 +33,7 @@ func newParseDoc(app *App) *CommandDoc {
 		advancedOptionsPath string
 		password            string
 		zeroRetention       bool
+		useCache            bool
 		searchablePDF       string
 		wait                bool
 		timeout             time.Duration
@@ -89,6 +90,13 @@ where the PDF went, not the parsed text; pass -o markdown or -o json to
 print the text as well. Pages that already have text are left as they are.
 PDF inputs only; it sets advancedOptions.embedOcrInPdf.
 
+Parsed output caching (--use-cache): reuses completed parse output for an
+identical document and effective settings in the same workspace and
+environment (up to 7 days, or the retention period if shorter). Pass
+--use-cache on both the initial and subsequent runs; cache hits report
+cacheHit: true and consume zero parsing credits. Cannot be combined with
+--zero-retention.
+
 ` + parseOptionsDoc(),
 		Examples: []Example{
 			{Label: "Basic", Cmd: "extend parse contract.pdf"},
@@ -100,12 +108,14 @@ PDF inputs only; it sets advancedOptions.embedOcrInPdf.
 			{Label: "Block options from file", Cmd: "extend parse contract.pdf --block-options block-opts.json"},
 			{Label: "Absolute file URI", Cmd: "extend parse contract.pdf --advanced-options file:///absolute/path/advanced.json"},
 			{Label: "Zero data retention", Cmd: "extend parse lab-report.pdf --zero-retention -o markdown > lab-report.md"},
+			{Label: "Parsed output caching", Cmd: "extend parse contract.pdf --use-cache"},
 			{Label: "Searchable PDF", Cmd: "extend parse scan.pdf --searchable-pdf scan-searchable.pdf"},
 		},
 		Gotchas: []string{
 			"--target spatial does not support --chunk-strategy section.",
 			"--jq cannot be combined with -o markdown; use -o json --jq and select the markdown chunk paths.",
 			"With --zero-retention the output can be read only once, so save what the command prints.",
+			"--use-cache requires opting in on both the initial and later runs, and cannot be combined with --zero-retention.",
 			"--searchable-pdf adds the text layer to the stored file itself, so a file_xxx input is changed in place.",
 		},
 		SeeAlso:  []string{"extract", "classify", "parse batch", "parse runs watch", "parse runs get", "parse runs cancel"},
@@ -130,6 +140,7 @@ PDF inputs only; it sets advancedOptions.embedOcrInPdf.
 				advancedOptionsPath: advancedOptionsPath,
 				password:            password,
 				zeroRetention:       zeroRetention,
+				useCache:            useCache,
 				searchablePDF:       searchablePDF,
 				wait:                wait,
 				timeout:             timeout,
@@ -147,6 +158,7 @@ PDF inputs only; it sets advancedOptions.embedOcrInPdf.
 			cmd.Flags().StringVar(&advancedOptionsPath, "advanced-options", "", "advancedOptions for parse tuning (returnOcr, pageRanges, etc.). Source: inline JSON, path, file:// URI, or '-' for stdin.")
 			cmd.Flags().StringVar(&password, "password", "", "Password for a password-protected PDF (URL inputs only)")
 			cmd.Flags().BoolVar(&zeroRetention, "zero-retention", false, "Have Extend delete the run's data once the result is read (dataRetention mode zero); a local file's upload is deleted when the run ends")
+			cmd.Flags().BoolVar(&useCache, "use-cache", false, "Reuse cached parse output for identical document content and settings (zero credits on cache hit)")
 			cmd.Flags().StringVar(&searchablePDF, "searchable-pdf", "", "Add a searchable text layer to the PDF and save it to this path ('-' for stdout)")
 			cmd.Flags().BoolVar(&wait, "wait", true, "Wait for the run to reach a terminal state (--wait=false returns the run ID immediately)")
 			cmd.Flags().DurationVar(&timeout, "timeout", 30*time.Minute, "Maximum total time to wait for the run to reach a terminal state (not a per-HTTP-request timeout; see --http-timeout)")
@@ -168,6 +180,7 @@ type parseParams struct {
 	advancedOptionsPath string
 	password            string
 	zeroRetention       bool
+	useCache            bool
 	searchablePDF       string
 	wait                bool
 	timeout             time.Duration
@@ -180,6 +193,9 @@ func runParse(ctx context.Context, app *App, p parseParams) error {
 		return err
 	}
 	localUpload := localPath != "" && localPath != "-"
+	if p.zeroRetention && p.useCache {
+		return errors.New("--use-cache can't be combined with --zero-retention; zero data retention disables caching")
+	}
 	if p.zeroRetention && localUpload && !p.wait {
 		return errors.New("--wait=false can't be used with a local file and --zero-retention, because the CLI deletes the upload when the run ends; pass a URL or file ID instead")
 	}
@@ -418,6 +434,9 @@ func buildParseConfig(p parseParams) (*extend.ParseConfig, error) {
 			return nil, errors.New(`--searchable-pdf conflicts with "embedOcrInPdf": false in --advanced-options`)
 		}
 		cfg.AdvancedOptions.EmbedOcrInPdf = extend.Bool(true)
+	}
+	if p.useCache {
+		cfg.UseCache = extend.Bool(true)
 	}
 	return cfg, nil
 }

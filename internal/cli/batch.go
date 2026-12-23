@@ -472,6 +472,7 @@ func newParseBatchDoc(app *App) *CommandDoc {
 		chunkMaxChars       int
 		blockOptionsPath    string
 		advancedOptionsPath string
+		useCache            bool
 		password            string
 		priority            int
 		uploadConcurrency   int
@@ -524,6 +525,7 @@ contained runs with ` + "`extend parse runs list --batch <id>`" + `.`,
 				chunkMaxChars:       chunkMaxChars,
 				blockOptionsPath:    blockOptionsPath,
 				advancedOptionsPath: advancedOptionsPath,
+				useCache:            useCache,
 			})
 			if err != nil {
 				return err
@@ -566,6 +568,7 @@ contained runs with ` + "`extend parse runs list --batch <id>`" + `.`,
 			cmd.Flags().IntVar(&chunkMaxChars, "chunk-max-chars", 0, "Maximum characters per chunk (server default if 0)")
 			cmd.Flags().StringVar(&blockOptionsPath, "block-options", "", "blockOptions for fine-grained block detection (figures/tables/text/barcodes/keyValue/formulas). Source: inline JSON, path, file:// URI, or '-' for stdin.")
 			cmd.Flags().StringVar(&advancedOptionsPath, "advanced-options", "", "advancedOptions for parse tuning (returnOcr, pageRanges, etc.). Source: inline JSON, path, file:// URI, or '-' for stdin.")
+			cmd.Flags().BoolVar(&useCache, "use-cache", false, "Reuse cached parse output for identical document content and settings (zero credits on cache hit)")
 			cmd.Flags().StringVar(&password, "password", "", "Password for password-protected PDFs (URL inputs only; all inputs must be URLs)")
 			cmd.Flags().IntVar(&priority, "priority", 0, "Priority 0-100 (lower = higher priority); 0 = default")
 			cmd.Flags().IntVar(&uploadConcurrency, "upload-concurrency", defaultUploadConcurrency, "Concurrent uploads when local file paths are passed")
